@@ -3,17 +3,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Add a paper · Test Time</title>
 <style>
-:root{--ink:#1d2b53;--bg:#fff8e7;--sun:#ffc93c;--line:#e3d6b5;--bad:#d9382f}
+:root{--ink:#1d2b53;--bg:#fff8e7;--sun:#ffc93c;--line:#e3d6b5;--bad:#d9382f;--card:#fff;--btn:#1d2b53;--btntx:#fff}
+:root[data-theme=dark]{--ink:#eef0ff;--bg:#121833;--card:#1c2547;--line:#334073;--bad:#ff7a72;--btn:#4f7cff;--btntx:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"Trebuchet MS",system-ui,sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.15rem;margin:22px 0 8px}
-.box{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px;margin:10px 0}
+.box{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:14px;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 label{display:block;font-size:.85rem;font-weight:700}
-input,select,textarea{font:inherit;width:100%;padding:8px 10px;margin-top:3px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
-button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:var(--ink);color:#fff}
-button.alt{background:var(--sun);color:var(--ink)}button.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink)}button:disabled{opacity:.4}
+input,select,textarea{font:inherit;width:100%;padding:8px 10px;margin-top:3px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:var(--btn);color:var(--btntx)}
+button.alt{background:var(--sun);color:#1d2b53}button.ghost{background:var(--card);color:var(--ink);border:2px solid var(--ink)}button:disabled{opacity:.4}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bad);outline-offset:2px}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.hint{font-size:.85rem;opacity:.75}
 #wrap{position:relative;display:inline-block;max-width:100%;border:1px solid var(--line);background:#fff;line-height:0}
@@ -23,25 +24,43 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mk{position:absolute;border:2px solid #2fbf8a;background:rgba(47,191,138,.12);pointer-events:none}
 .mk b{position:absolute;top:-1px;left:-1px;background:#2fbf8a;color:#fff;font:700 12px/1 system-ui;padding:3px 5px}
 .scroll{overflow:auto;max-width:100%}
-.qc{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:12px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.qc{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
 .qc img{width:100%;border:1px solid var(--line);border-radius:8px;align-self:start}
 .qc .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
-#st{font-weight:700;margin:10px 0;min-height:1.4em}.err{color:var(--bad)}summary{cursor:pointer}.qc2{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}.pt{border-top:1px solid var(--line);padding:8px 0;margin-top:8px}.pimg{max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:8px;display:block;margin:6px 0}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2b53;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9}.mk.ak{border-color:#f59e0b;background:rgba(245,158,11,.15)}.mk.ak b{background:#f59e0b}.mk.pk{border-color:#3b82f6;background:rgba(59,130,246,.15)}.mk.pk b{background:#3b82f6}.mk.ek{border-color:#a855f7;background:rgba(168,85,247,.15)}.mk.ek b{background:#a855f7}
+#st{font-weight:700;margin:10px 0;min-height:1.4em}.err{color:var(--bad)}summary{cursor:pointer}.qc2{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}.pt{border-top:1px solid var(--line);padding:8px 0;margin-top:8px}.pimg{max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:8px;display:block;margin:6px 0}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2b53;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9}.mk.ak{border-color:#f59e0b;background:rgba(245,158,11,.15)}.mk.ak b{background:#f59e0b}.mk.pk{border-color:#3b82f6;background:rgba(59,130,246,.15)}.mk.pk b{background:#3b82f6}.mk.ek{border-color:#a855f7;background:rgba(168,85,247,.15)}.mk.ek b{background:#a855f7}
+.layout{display:flex;min-height:100vh}
+#side{display:none;flex-direction:column;gap:6px;width:230px;flex:0 0 230px;padding:16px 12px;border-right:3px solid var(--ink);background:var(--card);position:sticky;top:0;height:100vh;overflow:auto}
+#side .brand{font-weight:800;font-size:1.1rem;margin:0 4px 10px}
+#side button.nav{background:transparent;color:var(--ink);text-align:left;border-radius:10px;padding:10px 12px;border:2px solid transparent}
+#side button.nav.on{background:var(--sun);color:#1d2b53;border-color:var(--ink)}
+#side .sp{flex:1}.sw{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;padding:6px 4px;margin:0}.sw input{width:auto;margin:0;accent-color:#ffc93c}
+.layout>.wrap{flex:1;min-width:0;margin:0 auto;max-width:1000px}.view{display:none}
+@media(max-width:760px){.layout{display:block}#side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:3px solid var(--ink);padding:10px}#side .sp{display:none}#side .brand{width:100%}}
 @media(max-width:560px){.qc{grid-template-columns:1fr}}
-</style></head><body><div class="wrap">
-<h1>Add a paper</h1>
+</style></head><body><div class="layout"><nav id="side"><div class="brand">✏️ Test Time admin</div>
+<button class="nav on" data-v="add">➕ Add paper or questions</button><button class="nav" data-v="papers">📄 Papers</button><button class="nav" data-v="topics">🏷️ Topics</button><button class="nav" data-v="tidy">🧹 Storage</button><button class="nav" data-v="account">🔑 Account</button>
+<div class="sp"></div><span class="hint" id="who"></span><button class="ghost" id="newp">New paper</button><label class="sw"><input type="checkbox" id="dark"> Dark mode</label><button class="ghost" id="logout">Log out</button></nav>
+<div class="wrap">
+<h1 id="vt">Add a paper or questions</h1>
 <div id="gate" class="box">Loading…</div>
 <div id="main" style="display:none">
- <div class="bar" style="justify-content:flex-end"><span class="hint" id="who"></span><button class="ghost" id="newp">New paper</button><button class="ghost" id="logout">Log out</button></div>
- <details class="box" id="saved"><summary><b id="savedt">Papers already saved</b></summary><input id="pq" placeholder="Search by title, school, year…" style="margin:8px 0"><div id="mine"><p class="hint">Loading…</p></div></details>
- <details class="box" id="tm"><summary><b>Manage topics</b> <span class="hint">rename, add, merge or delete</span></summary>
+ 
+ <section class="view" id="v-papers"><details class="box" id="saved" open><summary><b id="savedt">Papers already saved</b></summary><input id="pq" placeholder="Search by title, school, year…" style="margin:8px 0"><div id="mine"><p class="hint">Loading…</p></div></details></section>
+ <section class="view" id="v-topics">
+ <details class="box" id="tm" open><summary><b>Manage topics</b> <span class="hint">rename, add, merge or delete</span></summary>
   <div class="bar" style="margin-top:8px"><select id="tml" style="width:auto"></select><select id="tms" style="width:auto"></select></div>
   <div id="tml-list"></div>
-  <div class="bar"><input id="tnew" placeholder="New topic name" style="flex:1;min-width:180px"><button class="alt" id="tadd">Add topic</button></div></details>
- <details class="box" id="tidy"><summary><b>Storage tidy-up</b> <span class="hint">remove old PDFs, keep the cropped questions and answers</span></summary>
+  <div class="bar"><input id="tnew" placeholder="New topic name" style="flex:1;min-width:180px"><button class="alt" id="tadd">Add topic</button></div></details></section>
+ <section class="view" id="v-tidy">
+ <details class="box" id="tidy" open><summary><b>Storage tidy-up</b> <span class="hint">remove old PDFs, keep the cropped questions and answers</span></summary>
   <div class="bar" style="margin-top:8px"><label style="font-weight:600">Remove PDFs of papers from years before <input id="cut" type="number" style="width:110px;display:inline-block"></label><button class="ghost" id="tprev">Preview</button></div><div id="tout"></div>
   <div class="pt"><b>Shrink saved pictures</b> <span class="hint">about half the size, a little softer</span>
-   <div class="bar" style="margin-top:6px"><label style="font-weight:600;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sgrey" checked style="width:auto;margin:0"> Greyscale</label><button class="ghost" id="sest">Estimate on 10 pictures</button><button class="alt" id="sgo">Shrink all pictures</button><button class="ghost" id="sstop" style="display:none">Stop</button></div><div id="sout" class="hint"></div></div></details>
+   <div class="bar" style="margin-top:6px"><label style="font-weight:600;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sgrey" checked style="width:auto;margin:0"> Greyscale</label><button class="ghost" id="sest">Estimate on 10 pictures</button><button class="alt" id="sgo">Shrink all pictures</button><button class="ghost" id="sstop" style="display:none">Stop</button></div><div id="sout" class="hint"></div></div></details></section>
+ <section class="view" id="v-account"><div class="box" style="max-width:440px"><b>Change password</b>
+  <label>New password (at least 8 characters)<input id="pw1" type="password" autocomplete="new-password"></label>
+  <label>Type it again<input id="pw2" type="password" autocomplete="new-password"></label>
+  <p id="pwm" class="hint"></p><button class="alt" id="pwb">Change password</button></div></section>
+ <section class="view" id="v-add">
  <div class="box"><div class="grid">
   <label>Title<input id="title" placeholder="Nanyang P1 Maths CT1 2018"></label>
   <label>Level<select id="level"></select></label>
@@ -63,13 +82,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <h2>2. Fill in each question</h2><details class="box" id="imp"><summary><b>Import questions from JSON</b> <span class="hint">pasted from Claude chat</span></summary><textarea id="impt" rows="6" placeholder='{"questions":[{"number":"1","type":"mcq","topic":"Numbers up to 100","text":"…","options":["a","b","c","d"],"answer":2}]}'></textarea><button class="alt" id="impb" style="margin-top:8px">Add to the list below</button> <button class="ghost" id="impprompt" style="margin-top:8px">Copy prompt for an AI tool</button> <span class="hint" id="impm"></span></details>
  <div class="bar"><select id="qual" style="width:auto" aria-label="Picture quality"><option value="normal">Pictures: normal</option><option value="light">Pictures: light (about half the size)</option></select><button class="ghost" id="addq">+ Add question</button><button class="ghost" id="sug">Suggest topics</button><span class="hint" id="sugs">Suggest topics reads each question and guesses the topic. You can also paste a screenshot with Ctrl+V.</span></div><div id="list"><p class="hint">Questions you draw appear here.</p></div>
  <div id="plist"></div><div id="alist"></div><button id="save" class="alt">Save paper</button> <button id="savepaper" class="ghost">Save paper only (no questions)</button> <button id="saveloose" class="ghost">Save without a paper</button><div id="st" aria-live="polite"></div>
-</div></div>
+</section></div></div></div>
 <div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script>
+(function(){const t=localStorage.getItem('admin-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t})();
 const SB_URL='https://sfqrgoydzwfxagkphztm.supabase.co',SB_KEY='sb_publishable_9sW-ORaB-HqPZiUuswPDrg_tbUh1LOV';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -86,7 +106,7 @@ async function gate(){const{data:{session}}=await sb.auth.getSession();
  const{data:p}=await sb.from('profiles').select('role').eq('id',session.user.id).single();
  if(!p||p.role!=='admin'){$('#gate').textContent='This page is for the admin only.';return}
  const{data:t}=await sb.from('topics').select('id,level,subject,topic').order('id');topics=t||[];
- $('#gate').style.display='none';$('#main').style.display='block';$('#who').textContent=session.user.email;init();mine()}
+ $('#gate').style.display='none';$('#main').style.display='block';$('#who').textContent=session.user.email;$('#side').style.display='flex';init();mine();showView((()=>{try{return sessionStorage.getItem('admin-view')}catch(e){return null}})()||'add')}
 function init(){$('#level').innerHTML=LEVELS.map(l=>`<option ${l==='P1'?'selected':''}>${l}</option>`).join('');$('#subject').innerHTML=SUBJ.map(s=>`<option>${s}</option>`).join('');withOther('level');withOther('subject');
  ['level','year'].forEach(i=>$('#'+i).onchange=()=>{syl();list();fillPT()});$('#subject').onchange=()=>{list();dupCheck();fillPT()};['title','school','year','term'].forEach(i=>$('#'+i).addEventListener('input',dupCheck));$('#level').addEventListener('change',dupCheck);syl();fillPT();tmInit()}
 const syllabus=()=>{const m=$('#level').value.match(/^P([1-6])$/),y=+$('#year').value;return m&&$('#subject').value==='Maths'?(y>=2020+ +m[1]?'2021':'2013'):''};
@@ -188,7 +208,7 @@ async function mine(){const{data:ps}=await sb.from('papers').select('id,title,le
 async function wipe(pid){for(const b of['papers','question-images']){const{data}=await sb.storage.from(b).list(pid,{limit:1000});if(data&&data.length)await sb.storage.from(b).remove(data.map(f=>`${pid}/${f.name}`))}}
 async function showQs(pid){const qq=sb.from('questions').select('id,number,topic_id,qtype,image_path,prompt'),{data}=await(pid==='custom'?qq.is('paper_id',null).eq('source','custom'):qq.eq('paper_id',pid));
  $('#q-'+pid).innerHTML=(data||[]).sort((a,b)=>String(a.number).localeCompare(String(b.number),undefined,{numeric:true})).map(q=>`<div class="bar hint">Q${esc(q.number)} - ${q.qtype} - ${esc(q.topic_id||'no topic')} <button class="ghost" data-eq="${q.id}">Edit</button> <button class="ghost" data-delq="${q.id}" data-path="${esc(q.image_path||'')}" data-pid="${pid}">Delete</button></div><div id="eq-${q.id}"></div>`).join('')||'<p class="hint">No questions.</p>'}
-async function addMore(pid){const{data:p}=await sb.from('papers').select('*').eq('id',pid).single();if(!p)return;
+async function addMore(pid){showView('add');const{data:p}=await sb.from('papers').select('*').eq('id',pid).single();if(!p)return;
  if(!p.pdf_path){alert('This paper\'s PDF was removed to save space, so new questions cannot be cropped from it. Use Add screenshots instead.');return}const{data:blob,error}=await sb.storage.from('papers').download(p.pdf_path);if(error){alert('Could not open the PDF: '+error.message);return}
  const{count}=await sb.from('questions').select('id',{count:'exact',head:true}).eq('paper_id',pid);
  editId=pid;base=count||0;pdfFile=null;$('#title').value=p.title;setSel('level',p.level);setSel('subject',p.subject);$('#school').value=p.school||'';$('#year').value=p.year||'';$('#term').value=p.term||'';$('#vis').value=p.visibility;
@@ -216,7 +236,7 @@ function resetForm(){['title','school','term'].forEach(i=>$('#'+i).value='');$('
  pcrops.forEach(c=>URL.revokeObjectURL(c.url));editId=null;base=0;pdf=null;pdfFile=null;crops=[];acrops=[];pcrops=[];kinds={};docs={};const cv=$('#cv');cv.width=10;cv.height=10;
  $('#pl').textContent='No PDF yet';$('#editb').textContent='';$('#st').textContent='';$('#save').disabled=false;$('#saveloose').disabled=false;$('#impt').value='';$('#impm').textContent='';$('#sugs').textContent='Suggest topics reads each question and guesses the topic. You can also paste a screenshot with Ctrl+V.';$('#dup').textContent='';$('#imp').open=false;$('#cont').checked=false;$('#mode').value='q';$('#year').value='';[...$('#ptopics').options].forEach(o=>o.selected=false);$('#kind').style.display='';$('#src').style.display='none';
  list();alist();plist();marks();dupCheck();window.scrollTo(0,0)}
-$('#newp').onclick=resetForm;
+$('#newp').onclick=()=>{showView('add');resetForm()};
 $('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 let pqt;$('#pq').oninput=()=>{ALL=false;clearTimeout(pqt);pqt=setTimeout(mine,300)};
 /* ---- shared pictures ---- */
@@ -434,5 +454,17 @@ async function eRead(spec,btn){const[fid,tid,key,id]=spec.split('|');let src=fid
   if(tid==='e-text'){const opts=[],body=[];lines.forEach(L=>{const m=L.match(/^\(?([1-6])[).]\s*(.+)$/);if(m&&body.length)opts.push(m[2]);else body.push(L)});if(body.length)body[0]=body[0].replace(/^\d{1,2}[.)]\s*/,'');$('#e-text').value=body.join('\n');if(opts.length)$('#e-opts').value=opts.join('\n')}
   else $('#'+tid).value=lines.join('\n')
  }catch(x){alert('Could not read the picture.')}finally{btn.disabled=false;btn.textContent=t0}}
+/* ---- side menu, dark mode, change password ---- */
+const VT={add:'Add a paper or questions',papers:'Papers',topics:'Topics',tidy:'Storage',account:'Account'};
+function showView(v){if(!VT[v])v='add';document.querySelectorAll('.view').forEach(s=>s.style.display=s.id==='v-'+v?'block':'none');
+ document.querySelectorAll('#side .nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#vt').textContent=VT[v];
+ try{sessionStorage.setItem('admin-view',v)}catch(e){}if(v==='papers')mine();if(v==='topics')tmLoad();window.scrollTo(0,0)}
+document.querySelectorAll('#side .nav').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+$('#dark').checked=document.documentElement.dataset.theme==='dark';
+$('#dark').onchange=e=>{const t=e.target.checked?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('admin-theme',t)}catch(x){}};
+$('#pwb').onclick=async()=>{const a=$('#pw1').value,b=$('#pw2').value,m=$('#pwm');m.className='hint';
+ if(a.length<8){m.className='err';m.textContent='Please use at least 8 characters.';return}if(a!==b){m.className='err';m.textContent='The two passwords do not match.';return}
+ $('#pwb').disabled=true;const{error}=await sb.auth.updateUser({password:a});$('#pwb').disabled=false;
+ if(error){m.className='err';m.textContent=error.message;return}$('#pw1').value='';$('#pw2').value='';m.textContent='Password changed ✓';toast('Password changed ✓')};
 gate();
 </script></body></html>
