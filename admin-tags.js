@@ -1,0 +1,90 @@
+/* Test Time admin: categories, methods, topic details, question browser */
+let TAGS=[],QS=[];
+const byKind=k=>TAGS.filter(t=>t.kind===k);
+const opt=(v,l,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(l)}</option>`;
+const fail=e=>alert(e.code==='23505'?'A tag with that name already exists.':e.code==='23503'?'This tag is used by questions. Untick Active to archive it instead.':e.message);
+async function loadTags(){const{data,error}=await sb.from('tags').select('*').order('sort_order').order('name');if(error)return alert('Could not load tags: '+error.message);TAGS=data}
+
+/* classification editor */
+function clsHTML(c,lv,sj,main){const ck=(a,v,l,on)=>`<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-${a}="${esc(v)}" ${on?'checked':''} style="width:auto;margin:0">${esc(l)}</label>`;
+ const show=(k,ids)=>byKind(k).filter(t=>t.active||ids.includes(t.id));
+ const tp=topics.filter(t=>t.subject===sj&&t.id!==main).sort((a,b)=>(b.level===lv)-(a.level===lv));
+ return `<details class="pt cls" ${c.cat||c.methods.length||c.extra.length?'open':''}><summary><b>Category, methods, extra topics</b></summary>
+ <label>Category<select data-cat>${opt('','-',c.cat)}${show('category',[c.cat]).map(t=>opt(t.id,t.name,c.cat)).join('')}</select></label>
+ <b>Solving methods</b><div class="bar">${show('method',c.methods).map(t=>ck('m',t.id,t.name,c.methods.includes(t.id))).join('')}</div>
+ <b>Additional topics</b><div style="max-height:150px;overflow:auto">${tp.map(t=>ck('x',t.id,`${t.level}: ${t.topic}`,c.extra.includes(t.id))).join('')}</div></details>`}
+const noCls=()=>({cat:'',methods:[],extra:[]});
+const readCls=b=>({cat:b.querySelector('[data-cat]').value,methods:[...b.querySelectorAll('[data-m]:checked')].map(x=>x.dataset.m),extra:[...b.querySelectorAll('[data-x]:checked')].map(x=>x.dataset.x)});
+const tagRows=(q,c)=>[...(c.cat?[{question_id:q,tag_id:c.cat,kind:'category'}]:[]),...c.methods.map(m=>({question_id:q,tag_id:m,kind:'method'}))];
+async function setCls(q,c,main){const ok=r=>{if(r.error)throw r.error},x=c.extra.filter(t=>t!==main).map(t=>({question_id:q,topic_id:t}));
+ ok(await sb.from('question_tags').delete().eq('question_id',q));const t=tagRows(q,c);if(t.length)ok(await sb.from('question_tags').insert(t));
+ ok(await sb.from('question_extra_topics').delete().eq('question_id',q));if(x.length)ok(await sb.from('question_extra_topics').insert(x))}
+
+/* new question cards (row i matches card i) */
+const list0=list;
+list=function(){list0();document.querySelectorAll('#list .qc2').forEach((el,i)=>{const c=crops[i];c.cls=c.cls||noCls();
+ el.lastElementChild.insertAdjacentHTML('beforebegin',clsHTML(c.cls,$('#level').value,$('#subject').value,c.topic));
+ const b=el.querySelector('.cls');b.onchange=()=>c.cls=readCls(b)})};
+async function saveNewCls(rows){let bad=0;for(let i=0;i<rows.length;i++){const c=crops[i].cls;if(c)try{await setCls(rows[i].id,c,rows[i].topic_id)}catch(e){bad++}}
+ if(bad)alert(`Questions saved, but tags failed for ${bad}. Add them under Questions.`)}
+
+/* edit form */
+const editQ0=editQ;
+editQ=async function(id){await editQ0(id);const el=$('#eq-'+id),btn=el&&el.querySelector('[data-eqsave]');if(!btn||el.querySelector('.cls'))return;
+ const[a,b]=await Promise.all([sb.from('question_tags').select('*').eq('question_id',id),sb.from('question_extra_topics').select('topic_id').eq('question_id',id)]);
+ if(a.error||b.error)return alert('Could not load this question’s tags.');
+ const t=topics.find(x=>x.id===EQ[id].q.topic_id)||{};
+ btn.parentElement.insertAdjacentHTML('beforebegin',clsHTML({cat:(a.data.find(x=>x.kind==='category')||{}).tag_id||'',methods:a.data.filter(x=>x.kind==='method').map(x=>x.tag_id),extra:b.data.map(x=>x.topic_id)},t.level,t.subject,t.id))};
+async function saveEditCls(id){const el=$('#eq-'+id),b=el&&el.querySelector('.cls');if(!b)return;
+ await setCls(id,readCls(b),$('#e-top').value);if(el.closest('#v-qs'))setTimeout(loadQs,1500)}
+
+/* tags screen */
+async function tagScreen(){await loadTags();$('#tglist').innerHTML=['category','method'].map(k=>`<h2>${k==='category'?'Question categories':'Solving methods'}</h2>`+byKind(k).map(t=>`<div class="bar" data-id="${t.id}"><input value="${esc(t.name)}" aria-label="Name" style="width:200px"><input value="${esc(t.description||'')}" placeholder="Description" style="flex:1;min-width:160px"><label><input type="checkbox" ${t.active?'checked':''} style="width:auto"> Active</label><button data-a="save">Save</button><button class="ghost" data-a="del">Delete</button></div>`).join('')).join('')}
+$('#tglist').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const r=e.target.parentElement,[n,d,on]=r.querySelectorAll('input'),q=sb.from('tags');
+ if(a==='del'&&!confirm('Delete this tag?'))return;
+ const{error}=await(a==='del'?q.delete():q.update({name:n.value.trim(),description:d.value.trim()||null,active:on.checked})).eq('id',r.dataset.id);
+ if(error)return fail(error);toast('Done ✓');tagScreen()};
+$('#tgadd').onclick=async()=>{const name=$('#tgname').value.trim(),kind=$('#tgkind').value;if(!name)return;
+ const{error}=await sb.from('tags').insert({kind,name,sort_order:byKind(kind).length+1});if(error)return fail(error);$('#tgname').value='';toast('Added ✓');tagScreen()};
+
+/* topic details */
+let TD=[];
+const tmLoad0=tmLoad;
+tmLoad=async function(){await tmLoad0();const{data}=await sb.from('topics').select('*').eq('level',$('#tml').value).eq('subject',$('#tms').value).order('id');TD=data||[];
+ const s=$('#tdsel'),cur=s.value;s.innerHTML=TD.map(t=>opt(t.id,t.topic,cur)).join('');tdShow()};
+function tdShow(){const t=TD.find(x=>x.id===$('#tdsel').value)||{};$('#tdst').value=t.strand||'';$('#tdsub').value=t.substrand||'';$('#tdsk').value=Array.isArray(t.skills)?t.skills.join('\n'):''}
+$('#tdsel').onchange=tdShow;
+$('#tdsave').onclick=async()=>{const t=TD.find(x=>x.id===$('#tdsel').value);if(!t)return;const sk=$('#tdsk').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ const u={strand:$('#tdst').value.trim()||null,substrand:$('#tdsub').value.trim()||null};if(t.skills==null||Array.isArray(t.skills))u.skills=sk.length?sk:null;
+ const{error}=await sb.from('topics').update(u).eq('id',t.id);if(error)return alert(error.message);Object.assign(t,u);toast('Saved ✓')};
+
+/* question browser */
+const F=['lv','sj','tp','cat','me','df','pp'],fv=k=>$('#f-'+k).value;
+async function loadQs(){await loadTags();await mine();const out=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('questions').select('id,number,prompt,qtype,difficulty,topic_id,paper_id,question_tags(tag_id),question_extra_topics(topic_id)').order('id').range(f,f+999);if(error)return alert(error.message);out.push(...data);if(data.length<1000)break}QS=out;
+ const fill=(k,any,items)=>{const s=$('#f-'+k),c=s.value;s.innerHTML=opt('',any,c)+items.map(([v,l])=>opt(v,l,c)).join('')},u=a=>[...new Set(a)].map(x=>[x,x]);
+ fill('lv','All levels',u(LEVELS));fill('sj','All subjects',u(topics.map(t=>t.subject)));
+ fill('tp','All topics',topics.map(t=>[t.id,`${t.level}: ${t.topic}`]));
+ fill('cat','Any category',[['none','No category'],...byKind('category').map(t=>[t.id,t.name])]);fill('me','Any method',byKind('method').map(t=>[t.id,t.name]));
+ fill('df','Any difficulty',[['1','Easy'],['2','Medium'],['3','Challenging']]);fill('pp','Any paper',[['none','No paper'],...PAPERS.map(p=>[p.id,p.title])]);
+ $('#bulk').innerHTML=TAGS.filter(t=>t.active).map(t=>opt(t.id,`${t.kind==='category'?'Category':'Method'}: ${t.name}`)).join('');drawQs()}
+function drawQs(){const cats=byKind('category').map(t=>t.id),r=QS.filter(q=>{const ids=q.question_tags.map(x=>x.tag_id),t=topics.find(x=>x.id===q.topic_id)||{};
+  return(!fv('lv')||t.level===fv('lv'))&&(!fv('sj')||t.subject===fv('sj'))&&(!fv('tp')||q.topic_id===fv('tp')||q.question_extra_topics.some(x=>x.topic_id===fv('tp')))&&(!fv('cat')||(fv('cat')==='none'?!ids.some(i=>cats.includes(i)):ids.includes(fv('cat'))))&&(!fv('me')||ids.includes(fv('me')))&&(!fv('df')||String(q.difficulty)===fv('df'))&&(!fv('pp')||(q.paper_id||'none')===fv('pp'))});
+ $('#qn').textContent=`${r.length} question(s)${r.length>100?', showing the first 100. Filter to narrow down.':''}`;
+ $('#qlist').innerHTML=r.slice(0,100).map(q=>`<div class="qc2"><div class="bar"><input type="checkbox" data-q="${q.id}" style="width:auto"><span style="flex:1">Q${esc(q.number||'')} ${esc((q.prompt||'').slice(0,90))} <span class="hint">${esc(tname(q.topic_id))} ${q.question_tags.map(x=>esc((TAGS.find(t=>t.id===x.tag_id)||{}).name||'')).join(', ')}</span></span><button class="ghost" data-open="${q.id}">Edit</button></div><div data-slot="${q.id}"></div></div>`).join('')}
+const tname=id=>(topics.find(t=>t.id===id)||{}).topic||'';
+F.forEach(k=>$('#f-'+k).onchange=drawQs);
+$('#qall').onclick=()=>document.querySelectorAll('#qlist [data-q]').forEach(x=>x.checked=true);
+async function bulk(add){const t=TAGS.find(x=>x.id===$('#bulk').value),ids=[...document.querySelectorAll('#qlist [data-q]:checked')].map(x=>x.dataset.q);
+ if(!t||!ids.length)return alert('Tick some questions first.');if(!confirm(`${add?'Add':'Remove'} "${t.name}" for ${ids.length} question(s)?${add&&t.kind==='category'?' This replaces their current category.':''}`))return;
+ let q=sb.from('question_tags');
+ if(add&&t.kind==='method')q=q.upsert(ids.map(i=>({question_id:i,tag_id:t.id,kind:t.kind})),{onConflict:'question_id,tag_id',ignoreDuplicates:true});
+ else{const d=q.delete().in('question_id',ids),r=await(add?d.eq('kind','category'):d.eq('tag_id',t.id));if(r.error)return fail(r.error);q=add?sb.from('question_tags').insert(ids.map(i=>({question_id:i,tag_id:t.id,kind:t.kind}))):null}
+ if(q){const{error}=await q;if(error)return fail(error)}toast('Saved ✓');loadQs()}
+$('#badd').onclick=()=>bulk(true);$('#brem').onclick=()=>bulk(false);
+$('#v-qs').onclick=e=>{const d=e.target.dataset;
+ if(d.open){document.querySelectorAll('[id="eq-'+d.open+'"]').forEach(x=>x.remove());const s=$(`[data-slot="${d.open}"]`);s.innerHTML=`<div id="eq-${d.open}"></div>`;editQ(d.open)}
+ else if(d.eqsave)saveQ(d.eqsave);else if(d.eqx)$('#eq-'+d.eqx).innerHTML='';else if(d.eread)eRead(d.eread,e.target)};
+
+Object.assign(VT,{qs:'Questions',tags:'Categories and methods'});
+const showView0=showView;
+showView=function(v){showView0(v);if(v==='qs')loadQs();if(v==='tags')tagScreen()};
