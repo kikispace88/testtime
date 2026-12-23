@@ -1,6 +1,7 @@
 /* Test Time admin: categories, methods, topic details, question browser */
 let TAGS=[],QS=[],SHOW=false;
 const byKind=k=>TAGS.filter(t=>t.kind===k);
+const basic=()=>(TAGS.find(t=>t.kind==='category'&&t.name==='Basic Skills')||{}).id||'';
 const opt=(v,l,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(l)}</option>`;
 const fail=e=>alert(e.code==='23505'?'A tag with that name already exists.':e.code==='23503'?'This tag is used by questions. Untick Active to archive it instead.':e.message);
 async function loadTags(){const{data,error}=await sb.from('tags').select('*').order('sort_order').order('name');if(error)return alert('Could not load tags: '+error.message);TAGS=data}
@@ -9,13 +10,13 @@ async function loadTags(){const{data,error}=await sb.from('tags').select('*').or
 function clsHTML(c,lv,sj,main){const ck=(a,v,l,on)=>`<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-${a}="${esc(v)}" ${on?'checked':''} style="width:auto;margin:0">${esc(l)}</label>`;
  const show=(k,ids)=>byKind(k).filter(t=>t.active||ids.includes(t.id));
  const tp=topics.filter(t=>t.subject===sj&&t.id!==main).sort((a,b)=>(b.level===lv)-(a.level===lv));
- return `<details class="pt cls" ${c.cat||c.methods.length||c.extra.length?'open':''}><summary><b>Category, methods, extra topics</b></summary>
- <label>Category<select data-cat>${opt('','-',c.cat)}${show('category',[c.cat]).map(t=>opt(t.id,t.name,c.cat)).join('')}</select></label>
+ return `<div class="pt cls"><label>Category<select data-cat>${byKind('category').map(t=>opt(t.id,t.name,c.cat||basic())).join('')}</select></label>
+ <details ${c.methods.length||c.extra.length?'open':''}><summary>Solving methods and extra topics (optional)</summary>
  <b>Solving methods</b><div class="bar">${show('method',c.methods).map(t=>ck('m',t.id,t.name,c.methods.includes(t.id))).join('')}</div>
- <b>Additional topics</b><div style="max-height:150px;overflow:auto">${tp.map(t=>ck('x',t.id,`${t.level}: ${t.topic}`,c.extra.includes(t.id))).join('')}</div></details>`}
+ <b>Additional topics</b><div style="max-height:150px;overflow:auto">${tp.map(t=>ck('x',t.id,`${t.level}: ${t.topic}`,c.extra.includes(t.id))).join('')}</div></details></div>`}
 const noCls=()=>({cat:'',methods:[],extra:[]});
 const readCls=b=>({cat:b.querySelector('[data-cat]').value,methods:[...b.querySelectorAll('[data-m]:checked')].map(x=>x.dataset.m),extra:[...b.querySelectorAll('[data-x]:checked')].map(x=>x.dataset.x)});
-const tagRows=(q,c)=>[...(c.cat?[{question_id:q,tag_id:c.cat,kind:'category'}]:[]),...c.methods.map(m=>({question_id:q,tag_id:m,kind:'method'}))];
+const tagRows=(q,c)=>[...(c.cat||basic()?[{question_id:q,tag_id:c.cat||basic(),kind:'category'}]:[]),...c.methods.map(m=>({question_id:q,tag_id:m,kind:'method'}))];
 async function setCls(q,c,main){const ok=r=>{if(r.error)throw r.error},x=c.extra.filter(t=>t!==main).map(t=>({question_id:q,topic_id:t}));
  ok(await sb.from('question_tags').delete().eq('question_id',q));const t=tagRows(q,c);if(t.length)ok(await sb.from('question_tags').insert(t));
  ok(await sb.from('question_extra_topics').delete().eq('question_id',q));if(x.length)ok(await sb.from('question_extra_topics').insert(x))}
@@ -39,7 +40,7 @@ async function saveEditCls(id){const el=$('#eq-'+id),b=el&&el.querySelector('.cl
  await setCls(id,readCls(b),$('#e-top').value);if(el.closest('#v-qs'))setTimeout(loadQs,1500)}
 
 /* tags screen */
-async function tagScreen(){await loadTags();$('#tglist').innerHTML=['category','method'].map(k=>`<h2>${k==='category'?'Question categories':'Solving methods'}</h2>`+byKind(k).map(t=>`<div class="bar" data-id="${t.id}"><input value="${esc(t.name)}" aria-label="Name" style="width:200px"><input value="${esc(t.description||'')}" placeholder="Description" style="flex:1;min-width:160px"><label><input type="checkbox" ${t.active?'checked':''} style="width:auto"> Active</label><button data-a="save">Save</button><button class="ghost" data-a="del">Delete</button></div>`).join('')).join('')}
+async function tagScreen(){await loadTags();$('#tglist').innerHTML=['method'].map(k=>byKind(k).map(t=>`<div class="bar" data-id="${t.id}"><input value="${esc(t.name)}" aria-label="Name" style="width:200px"><input value="${esc(t.description||'')}" placeholder="Description" style="flex:1;min-width:160px"><label><input type="checkbox" ${t.active?'checked':''} style="width:auto"> Active</label><button data-a="save">Save</button><button class="ghost" data-a="del">Delete</button></div>`).join('')).join('')}
 $('#tglist').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const r=e.target.parentElement,[n,d,on]=r.querySelectorAll('input'),q=sb.from('tags');
  if(a==='del'&&!confirm('Delete this tag?'))return;
  const{error}=await(a==='del'?q.delete():q.update({name:n.value.trim(),description:d.value.trim()||null,active:on.checked})).eq('id',r.dataset.id);
@@ -65,7 +66,7 @@ async function loadQs(){await loadTags();await mine();const out=[];for(let f=0;;
  fill('lv','All levels',u(LEVELS));fill('sj','All subjects',u(topics.map(t=>t.subject)));
  fillTp();
  fill('cat','Any category',[['none','No category'],...byKind('category').map(t=>[t.id,t.name])]);fill('me','Any method',byKind('method').map(t=>[t.id,t.name]));
- fill('df','Any difficulty',[['1','Easy'],['2','Medium'],['3','Challenging']]);fill('pp','Any paper',[['none','No paper'],...PAPERS.map(p=>[p.id,p.title])]);
+ fill('df','Any difficulty',[['1','Easy'],['2','Needs More Thinking'],['3','Challenging']]);fill('pp','Any paper',[['none','No paper'],...PAPERS.map(p=>[p.id,p.title])]);
  $('#bulk').innerHTML=TAGS.filter(t=>t.active).map(t=>opt(t.id,`${t.kind==='category'?'Category':'Method'}: ${t.name}`)).join('');drawQs()}
 function fillTp(){const s=$('#f-tp'),c=s.value;s.innerHTML=opt('','All topics',c)+topics.filter(t=>(!fv('lv')||t.level===fv('lv'))&&(!fv('sj')||t.subject===fv('sj'))).map(t=>opt(t.id,`${t.level}: ${t.topic}`,c)).join('')}
 function waitShow(){SHOW=false;$('#qlist').innerHTML='';$('#bulkbox').style.display='none';$('#qn').textContent='Choose your filters, then press Show questions.'}
@@ -79,7 +80,7 @@ F.forEach(k=>$('#f-'+k).onchange=()=>{if(k==='lv'||k==='sj')fillTp();waitShow()}
 $('#qshow').onclick=async()=>{const b=$('#qshow');b.disabled=true;b.textContent='Loading…';SHOW=true;await loadQs();b.disabled=false;b.textContent='Show questions'};
 $('#qall').onclick=()=>document.querySelectorAll('#qlist [data-q]').forEach(x=>x.checked=true);
 async function bulk(add){const t=TAGS.find(x=>x.id===$('#bulk').value),ids=[...document.querySelectorAll('#qlist [data-q]:checked')].map(x=>x.dataset.q);
- if(!t||!ids.length)return alert('Tick some questions first.');if(!confirm(`${add?'Add':'Remove'} "${t.name}" for ${ids.length} question(s)?${add&&t.kind==='category'?' This replaces their current category.':''}`))return;
+ if(!t||!ids.length)return alert('Tick some questions first.');if(!add&&t.kind==='category')return alert('Every question needs a category. Choose the other category and press Add to ticked.');if(!confirm(`${add?'Add':'Remove'} "${t.name}" for ${ids.length} question(s)?${add&&t.kind==='category'?' This replaces their current category.':''}`))return;
  let q=sb.from('question_tags');
  if(add&&t.kind==='method')q=q.upsert(ids.map(i=>({question_id:i,tag_id:t.id,kind:t.kind})),{onConflict:'question_id,tag_id',ignoreDuplicates:true});
  else{const d=q.delete().in('question_id',ids),r=await(add?d.eq('kind','category'):d.eq('tag_id',t.id));if(r.error)return fail(r.error);q=add?sb.from('question_tags').insert(ids.map(i=>({question_id:i,tag_id:t.id,kind:t.kind}))):null}
@@ -89,6 +90,6 @@ $('#v-qs').onclick=e=>{const d=e.target.dataset;
  if(d.open){document.querySelectorAll('[id="eq-'+d.open+'"]').forEach(x=>x.remove());const s=$(`[data-slot="${d.open}"]`);s.innerHTML=`<div id="eq-${d.open}"></div>`;editQ(d.open)}
  else if(d.eqsave)saveQ(d.eqsave);else if(d.eqx)$('#eq-'+d.eqx).innerHTML='';else if(d.eread)eRead(d.eread,e.target)};
 
-Object.assign(VT,{qs:'Questions',tags:'Categories and methods'});
+Object.assign(VT,{qs:'Questions',tags:'Solving methods'});
 const showView0=showView;
 showView=function(v){showView0(v);if(v==='qs'){SHOW=false;loadQs()}if(v==='tags')tagScreen()};
