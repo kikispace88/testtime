@@ -99,6 +99,16 @@ const TYPES={mcq:'Multiple choice (answer 1-4)',number:'Number answer',text:'Wor
 const PH={mcq:'1, 2, 3 or 4',number:'e.g. 8',text:'e.g. three',equation:'e.g. 3 + 5 = 8',truefalse:'true or false',multiblank:'one answer per blank, separated by commas, e.g. 5, 3',open:'Model answer (optional)'};
 let topics=[],pdf=null,pdfFile=null,pageNo=1,crops=[],drag=null,editId=null,base=0,acrops=[],pcrops=[],kinds={},PAPERS=[],docs={};
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+/* ---- topics: never overwrite, no duplicate names ---- */
+const nameKey=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');
+async function topicsAt(lv,sj){const{data,error}=await sb.from('topics').select('id,level,subject,topic').eq('level',lv).eq('subject',sj);if(error)throw error;return data||[]}
+function keepTopic(row){const t=topics.find(x=>x.id===row.id);if(t)Object.assign(t,row);else topics.push(row)}
+async function addTopic(lv,sj,name){if(!nameKey(name))throw new Error('Please use letters or numbers in the name.');
+ const found=(await topicsAt(lv,sj)).find(t=>nameKey(t.topic)===nameKey(name));if(found){keepTopic(found);return{topic:found,existed:true}}
+ const stem=`${norm(lv)}-${norm(sj)}-${norm(name)||'topic'}`;
+ for(let n=1;n<=50;n++){const row={id:n>1?`${stem}-${n}`:stem,level:lv,subject:sj,topic:name},{error}=await sb.from('topics').insert(row);
+  if(!error){keepTopic(row);return{topic:row,existed:false}}if(error.code!=='23505')throw error}
+ throw new Error('Could not create a new ID for this topic.')}
 /* ---- gate ---- */
 async function gate(){const{data:{session}}=await sb.auth.getSession();
  if(!session){$('#gate').innerHTML=`<b>Admin log in</b><div class="grid" style="margin-top:8px"><label>Email<input id="em" type="email"></label><label>Password<input id="pw" type="password"></label></div><p id="ge" class="err"></p><button id="lg">Log in</button>`;
@@ -147,9 +157,8 @@ function list(){const L=$('#list');if(!crops.length){L.innerHTML='<p class="hint
 $('#list').oninput=e=>{const t=e.target,i=t.dataset.i;if(i===undefined)return;crops[i][t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='topic')crops[i].sug=false;if(t.dataset.k==='ans')crops[i].auto=false;if(t.dataset.k==='num')marks()};
 $('#list').onchange=async e=>{const t=e.target,i=t.dataset.i;if(t.dataset.k==='type'){list();return}
  if(t.dataset.k==='topic'&&t.value==='__new'){const n=(prompt('Name of the new topic')||'').trim();if(!n){crops[i].topic='';list();return}
-  const lv=$('#level').value,sj=$('#subject').value,id=`${norm(lv)}-${norm(sj)}-${norm(n)}`,row={id,level:lv,subject:sj,topic:n};
-  const{error}=await sb.from('topics').upsert(row);if(error){alert('Could not add the topic: '+error.message);crops[i].topic='';list();return}
-  if(!topics.some(x=>x.id===id))topics.push(row);crops[i].topic=id;crops[i].sug=false;list()}};
+  const c=crops[i];try{const r=await addTopic($('#level').value,$('#subject').value,n);c.topic=r.topic.id;c.sug=false;fillPT();if(r.existed)toast('That topic already exists, so it was selected')}
+  catch(x){alert('Could not add the topic: '+x.message);c.topic=''}list()}};
 $('#list').onclick=e=>{const rd=e.target.dataset.read;if(rd!==undefined){const[ri,rp]=rd.split('|');return readText(+ri,rp,e.target)}const pc=e.target.dataset.pic;if(pc!==undefined){const[pi,pp]=pc.split('|');return pickPic(+pi,pp)}const np=e.target.dataset.nopic;if(np!==undefined){const[ni,nq]=np.split('|');return dropPic(+ni,nq)}const d=e.target.dataset.del;if(d===undefined)return;URL.revokeObjectURL(crops[d].url);crops.splice(d,1);list();marks()};
 /* ---- save ---- */
 function answer(c){const A=c.ans.trim(),q='Q'+c.num+': ';
@@ -381,15 +390,21 @@ async function tmLoad(){const lv=$('#tml').value,sj=$('#tms').value,{data:u}=awa
  const ts=topics.filter(t=>t.level===lv&&t.subject===sj);
  $('#tml-list').innerHTML=ts.map(t=>{const x=TU[t.id]||{questions:0,attempts:0};return`<div class="bar"><input data-tid="${t.id}" value="${esc(t.topic)}" style="flex:1;min-width:180px"><span class="hint">${x.questions} questions, ${x.attempts} answers</span><button class="ghost" data-tsave="${t.id}">Save name</button><button class="ghost" data-tmerge="${t.id}">Merge into…</button><button class="ghost" data-tdel="${t.id}">Delete</button></div>`}).join('')||'<p class="hint">No topics yet for this level and subject.</p>'}
 $('#tml-list').onclick=async e=>{const d=e.target.dataset,lv=$('#tml').value,sj=$('#tms').value;
- if(d.tsave){const v=$('#tml-list input[data-tid="'+d.tsave+'"]').value.trim();if(!v)return;const{error}=await sb.from('topics').update({topic:v}).eq('id',d.tsave);if(error)return alert(error.message);topics.find(t=>t.id===d.tsave).topic=v;list();fillPT();toast('Saved ✓ topic renamed')}
+ if(d.tsave){const inp=$('#tml-list input[data-tid="'+d.tsave+'"]'),v=inp.value.trim();if(!v)return;
+  try{if(!nameKey(v))throw new Error('Please use letters or numbers in the name.');
+   const same=await topicsAt(lv,sj),cur=same.find(t=>t.id===d.tsave);if(!cur)throw new Error('This topic no longer exists. Please reload the page.');
+   if(nameKey(v)!==nameKey(cur.topic)&&same.some(t=>t.id!==cur.id&&nameKey(t.topic)===nameKey(v))){inp.value=cur.topic;return alert(`There is already a topic called "${v}" for ${lv} ${sj}.`)}
+   const{error}=await sb.from('topics').update({topic:v}).eq('id',cur.id);if(error)throw error;keepTopic({...cur,topic:v});list();fillPT();toast('Saved ✓ topic renamed')}
+  catch(x){alert(x.message)}}
  else if(d.tdel){const x=TU[d.tdel]||{questions:0,attempts:0};if(+x.questions||+x.attempts)return alert(`This topic is used by ${x.questions} questions and ${x.attempts} answers. Use "Merge into…" to move them to another topic first.`);
   if(!confirm('Delete this topic?'))return;const{error}=await sb.from('topics').delete().eq('id',d.tdel);if(error)return alert(error.message);topics=topics.filter(t=>t.id!==d.tdel);list();fillPT();tmLoad();toast('Deleted ✓')}
  else if(d.tmerge){const others=topics.filter(t=>t.level===lv&&t.subject===sj&&t.id!==d.tmerge);if(!others.length)return alert('There is no other topic to merge into.');
   const a=prompt('Merge into which topic? Type its number:\n'+others.map((t,i)=>`${i+1}. ${t.topic}`).join('\n'));const t=others[(parseInt(a)||0)-1];if(!t)return;
   const src=topics.find(x=>x.id===d.tmerge);if(!confirm(`Move everything from "${src.topic}" into "${t.topic}" and delete "${src.topic}"?`))return;
   const{error}=await sb.rpc('merge_topic',{src:d.tmerge,dst:t.id});if(error)return alert(error.message);topics=topics.filter(x=>x.id!==d.tmerge);list();fillPT();tmLoad();toast('Merged ✓')}};
-$('#tadd').onclick=async()=>{const n=$('#tnew').value.trim(),lv=$('#tml').value,sj=$('#tms').value;if(!n)return;const row={id:`${norm(lv)}-${norm(sj)}-${norm(n)}`,level:lv,subject:sj,topic:n};
- const{error}=await sb.from('topics').upsert(row);if(error)return alert(error.message);if(!topics.some(t=>t.id===row.id))topics.push(row);$('#tnew').value='';list();fillPT();tmLoad();toast('Added ✓')};
+$('#tadd').onclick=async()=>{const n=$('#tnew').value.trim(),lv=$('#tml').value,sj=$('#tms').value,b=$('#tadd');if(!n)return;b.disabled=true;
+ try{const r=await addTopic(lv,sj,n);if(r.existed)alert(`There is already a topic called "${r.topic.topic}" for ${lv} ${sj}.`);else{$('#tnew').value='';toast('Added ✓')}list();fillPT();tmLoad()}
+ catch(x){alert('Could not add the topic: '+x.message)}b.disabled=false};
 /* ---- storage tidy-up: remove old PDFs, keep cropped questions ---- */
 $('#tprev').onclick=async()=>{const cut=+$('#cut').value,o=$('#tout');if(!cut){o.textContent='Type a year.';return}o.textContent='Checking…';
  const{data:ps,error}=await sb.from('papers').select('id,title,year,pdf_path,answer_pdf_path').lt('year',cut).not('pdf_path','is',null);if(error){o.textContent=error.message;return}
