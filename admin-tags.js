@@ -1,5 +1,5 @@
 /* Test Time admin: categories, methods, topic details, question browser */
-let TAGS=[],QS=[];
+let TAGS=[],QS=[],SHOW=false;
 const byKind=k=>TAGS.filter(t=>t.kind===k);
 const opt=(v,l,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(l)}</option>`;
 const fail=e=>alert(e.code==='23505'?'A tag with that name already exists.':e.code==='23503'?'This tag is used by questions. Untick Active to archive it instead.':e.message);
@@ -63,16 +63,20 @@ const F=['lv','sj','tp','cat','me','df','pp'],fv=k=>$('#f-'+k).value;
 async function loadQs(){await loadTags();await mine();const out=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('questions').select('id,number,prompt,qtype,difficulty,topic_id,paper_id,question_tags(tag_id),question_extra_topics(topic_id)').order('id').range(f,f+999);if(error)return alert(error.message);out.push(...data);if(data.length<1000)break}QS=out;
  const fill=(k,any,items)=>{const s=$('#f-'+k),c=s.value;s.innerHTML=opt('',any,c)+items.map(([v,l])=>opt(v,l,c)).join('')},u=a=>[...new Set(a)].map(x=>[x,x]);
  fill('lv','All levels',u(LEVELS));fill('sj','All subjects',u(topics.map(t=>t.subject)));
- fill('tp','All topics',topics.map(t=>[t.id,`${t.level}: ${t.topic}`]));
+ fillTp();
  fill('cat','Any category',[['none','No category'],...byKind('category').map(t=>[t.id,t.name])]);fill('me','Any method',byKind('method').map(t=>[t.id,t.name]));
  fill('df','Any difficulty',[['1','Easy'],['2','Medium'],['3','Challenging']]);fill('pp','Any paper',[['none','No paper'],...PAPERS.map(p=>[p.id,p.title])]);
  $('#bulk').innerHTML=TAGS.filter(t=>t.active).map(t=>opt(t.id,`${t.kind==='category'?'Category':'Method'}: ${t.name}`)).join('');drawQs()}
-function drawQs(){const cats=byKind('category').map(t=>t.id),r=QS.filter(q=>{const ids=q.question_tags.map(x=>x.tag_id),t=topics.find(x=>x.id===q.topic_id)||{};
+function fillTp(){const s=$('#f-tp'),c=s.value;s.innerHTML=opt('','All topics',c)+topics.filter(t=>(!fv('lv')||t.level===fv('lv'))&&(!fv('sj')||t.subject===fv('sj'))).map(t=>opt(t.id,`${t.level}: ${t.topic}`,c)).join('')}
+function waitShow(){SHOW=false;$('#qlist').innerHTML='';$('#bulkbox').style.display='none';$('#qn').textContent='Choose your filters, then press Show questions.'}
+function drawQs(){if(!SHOW)return waitShow();const cats=byKind('category').map(t=>t.id),r=QS.filter(q=>{const ids=q.question_tags.map(x=>x.tag_id),t=topics.find(x=>x.id===q.topic_id)||{};
   return(!fv('lv')||t.level===fv('lv'))&&(!fv('sj')||t.subject===fv('sj'))&&(!fv('tp')||q.topic_id===fv('tp')||q.question_extra_topics.some(x=>x.topic_id===fv('tp')))&&(!fv('cat')||(fv('cat')==='none'?!ids.some(i=>cats.includes(i)):ids.includes(fv('cat'))))&&(!fv('me')||ids.includes(fv('me')))&&(!fv('df')||String(q.difficulty)===fv('df'))&&(!fv('pp')||(q.paper_id||'none')===fv('pp'))});
  $('#qn').textContent=`${r.length} question(s)${r.length>100?', showing the first 100. Filter to narrow down.':''}`;
- $('#qlist').innerHTML=r.slice(0,100).map(q=>`<div class="qc2"><div class="bar"><input type="checkbox" data-q="${q.id}" style="width:auto"><span style="flex:1">Q${esc(q.number||'')} ${esc((q.prompt||'').slice(0,90))} <span class="hint">${esc(tname(q.topic_id))} ${q.question_tags.map(x=>esc((TAGS.find(t=>t.id===x.tag_id)||{}).name||'')).join(', ')}</span></span><button class="ghost" data-open="${q.id}">Edit</button></div><div data-slot="${q.id}"></div></div>`).join('')}
+ $('#bulkbox').style.display=r.length?'':'none';
+ $('#qlist').innerHTML=r.slice(0,100).map(q=>`<div class="qc2"><div class="bar"><input type="checkbox" data-q="${q.id}" style="width:auto"><span style="flex:1">Q${esc(q.number||'')} ${esc((q.prompt||'').slice(0,90))} <span class="hint">${esc(tname(q.topic_id))}${q.question_extra_topics.length?' (also: '+q.question_extra_topics.map(x=>esc(tname(x.topic_id))).join(', ')+')':''} · ${q.question_tags.map(x=>esc((TAGS.find(t=>t.id===x.tag_id)||{}).name||'')).join(', ')}</span></span><button class="ghost" data-open="${q.id}">Edit</button></div><div data-slot="${q.id}"></div></div>`).join('')}
 const tname=id=>(topics.find(t=>t.id===id)||{}).topic||'';
-F.forEach(k=>$('#f-'+k).onchange=drawQs);
+F.forEach(k=>$('#f-'+k).onchange=()=>{if(k==='lv'||k==='sj')fillTp();waitShow()});
+$('#qshow').onclick=async()=>{const b=$('#qshow');b.disabled=true;b.textContent='Loading…';SHOW=true;await loadQs();b.disabled=false;b.textContent='Show questions'};
 $('#qall').onclick=()=>document.querySelectorAll('#qlist [data-q]').forEach(x=>x.checked=true);
 async function bulk(add){const t=TAGS.find(x=>x.id===$('#bulk').value),ids=[...document.querySelectorAll('#qlist [data-q]:checked')].map(x=>x.dataset.q);
  if(!t||!ids.length)return alert('Tick some questions first.');if(!confirm(`${add?'Add':'Remove'} "${t.name}" for ${ids.length} question(s)?${add&&t.kind==='category'?' This replaces their current category.':''}`))return;
@@ -87,4 +91,4 @@ $('#v-qs').onclick=e=>{const d=e.target.dataset;
 
 Object.assign(VT,{qs:'Questions',tags:'Categories and methods'});
 const showView0=showView;
-showView=function(v){showView0(v);if(v==='qs')loadQs();if(v==='tags')tagScreen()};
+showView=function(v){showView0(v);if(v==='qs'){SHOW=false;loadQs()}if(v==='tags')tagScreen()};
