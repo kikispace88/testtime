@@ -86,7 +86,7 @@ const TN={'maths-p1-01':'Numbers up to 100','maths-p1-02':'Addition and Subtract
 const ids=t=>Object.keys(TOPIC).filter(k=>!t||TOPIC[k]===t);
 const mk=id=>{const g=G[id]();g.id=id;return g};
 /* ---------- screens ---------- */
-const LV=['Nursery','K1','K2','P1','P2','P3','P4','P5','P6','Sec 1','Sec 2','Sec 3','Sec 4','Sec 5','JC1','JC2'];
+let LV=['Nursery','K1','K2','P1','P2','P3','P4','P5','P6','Sec 1','Sec 2','Sec 3','Sec 4','Sec 5','JC1','JC2'];
 const GEN={'maths-p1-01':['count','cmp','pat'],'maths-p1-02':['add','sub','mis']};
 const LOAD='<p style="text-align:center;margin-top:30vh">Loading…</p>';
 let TOP=[],URLS={};
@@ -121,7 +121,8 @@ function forgot(){app.innerHTML=`<header class="hero"><h1>Reset password</h1></h
   await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});login('','If that email has an account, a reset link is on its way.')}}
 function newPassword(){app.innerHTML=`<header class="hero"><h1>New password</h1></header><div class="form"><input id="np" type="password" autocomplete="new-password" placeholder="New password (at least 8 characters)" aria-label="New password"><p id="ne" class="err"></p><button class="primary" id="npb">Save password</button></div>`;
  $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#ne').textContent='At least 8 characters, please.';return}const{error}=await sb.auth.updateUser({password:v});if(error){$('#ne').textContent=error.message;return}history.replaceState(null,'',location.pathname);loadKids()}}
-async function loadKids(){const[k,t]=await Promise.all([sb.from('children').select('*').order('created_at'),sb.from('topics').select('id,level,subject,topic').order('id')]);
+async function loadKids(){const l=await sb.from('levels').select('name').eq('visible',true).order('sort');if(l.data&&l.data.length)LV=l.data.map(x=>x.name);
+ const[k,t]=await Promise.all([sb.from('children').select('*').order('created_at'),sb.from('topics').select('id,level,subject,topic').order('id')]);
  if(k.error){app.innerHTML=`<p class="err" style="margin-top:20vh;text-align:center">Could not load profiles.<br>${esc(k.error.message)}</p><button class="primary" onclick="out()">Log out</button>`;return}
  TOP=t.data||[];S.kids=k.data||[];const id=localStorage.getItem('kid');S.kid=S.kids.find(c=>c.id===id)||null;track('open');S.kid?home():kidsScreen()}
 function kidsScreen(){app.innerHTML=`<header class="hero"><h1>Who is practising?</h1></header>
@@ -140,7 +141,7 @@ async function home(){app.innerHTML=LOAD;const k=S.kid,lv=k.level||'P1';
  const subs=[...new Set(TOP.filter(t=>t.level===lv).map(t=>t.subject))];if(!subs.length)subs.push('Maths');if(!subs.includes(S.sub))S.sub=subs.includes('Maths')?'Maths':subs[0];
  const[st,cn]=await Promise.all([stats(),sb.rpc('topic_counts',{lv,sj:S.sub})]);const cnt={};(cn.data||[]).forEach(r=>cnt[r.topic_id]=+r.n);const rpcOk=!cn.error;
  const tops=TOP.filter(t=>t.level===lv&&t.subject===S.sub),weak=Object.keys(st).filter(t=>st[t].n>=3&&st[t].c/st[t].n<.7);
- app.innerHTML=`<header class="hero"><div class="big">${k.avatar||'🙂'}</div><h1>Hi ${esc(k.name)}!</h1><p><select id="lvs" aria-label="Level">${LV.map(l=>`<option ${l===lv?'selected':''}>${l}</option>`).join('')}</select></p></header>
+ app.innerHTML=`<header class="hero"><div class="big">${k.avatar||'🙂'}</div><h1>Hi ${esc(k.name)}!</h1><p><select id="lvs" aria-label="Level">${[...new Set([...LV,lv])].map(l=>`<option ${l===lv?'selected':''}>${l}</option>`).join('')}</select></p></header>
 ${subs.length>1?`<div class="chips">${subs.map(s=>`<button class="chip${s===S.sub?' on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
 <input id="hs" type="search" placeholder="Search topics or papers…" aria-label="Search" style="margin:4px 0 8px"><button class="card" id="hp" style="display:none"></button>
 <button class="card alt" id="pp"><b>📚 Past papers</b><span>Try real test papers</span></button>

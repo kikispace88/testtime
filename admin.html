@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .layout>.wrap{flex:1;min-width:0;margin:0 auto;max-width:1000px}.view{display:none}
 @media(max-width:760px){.layout{display:block}#side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:3px solid var(--ink);padding:10px}#side .sp{display:none}#side .brand{width:100%}}
 @media(max-width:560px){.qc{grid-template-columns:1fr}}
-</style></head><body><div class="layout"><nav id="side"><div class="brand">✏️ Test Time admin <small>v2.1</small></div>
+</style></head><body><div class="layout"><nav id="side"><div class="brand">✏️ Test Time admin <small>v2.2</small></div>
 <button class="nav on" data-v="add">➕ Add paper or questions</button><button class="nav" data-v="papers">📄 Papers</button><button class="nav" data-v="topics">🏷️ Topics</button><button class="nav" data-v="tidy">🧹 Storage</button><button class="nav" data-v="account">🔑 Account</button>
 <div class="sp"></div><span class="hint" id="who"></span><button class="ghost" id="newp">New paper</button><label class="sw"><input type="checkbox" id="dark"> Dark mode</label><button class="ghost" id="logout">Log out</button></nav>
 <div class="wrap">
@@ -47,6 +47,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  
  <section class="view" id="v-papers"><details class="box" id="saved" open><summary><b id="savedt">Papers already saved</b></summary><input id="pq" placeholder="Search by title, school, year…" style="margin:8px 0"><div id="mine"><p class="hint">Loading…</p></div></details></section>
  <section class="view" id="v-topics">
+ <details class="box" id="lvbox"><summary><b>Levels shown</b> <span class="hint">tick the levels to use. Unticking deletes nothing.</span></summary>
+  <div id="lvlist" class="bar" style="margin-top:8px"></div><div class="bar"><input id="lvnew" placeholder="New level name" style="flex:1;min-width:160px"><button class="alt" id="lvadd">Add level</button></div></details>
  <details class="box" id="tm" open><summary><b>Manage topics</b> <span class="hint">rename, add, merge or delete</span></summary>
   <div class="bar" style="margin-top:8px"><select id="tml" style="width:auto"></select><select id="tms" style="width:auto"></select></div>
   <div id="tml-list"></div>
@@ -94,7 +96,7 @@ const SB_URL='https://sfqrgoydzwfxagkphztm.supabase.co',SB_KEY='sb_publishable_9
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:r&3|8).toString(16)});
-const LEVELS=['Nursery','K1','K2','P1','P2','P3','P4','P5','P6','Sec 1','Sec 2','Sec 3','Sec 4','Sec 5','JC1','JC2'],SUBJ=['Maths','English','Science','Chinese','Higher Chinese','Social Studies'];
+let LVROWS=[],LEVELS=['Nursery','K1','K2','P1','P2','P3','P4','P5','P6','Sec 1','Sec 2','Sec 3','Sec 4','Sec 5','JC1','JC2'],SUBJ=['Maths','English','Science','Chinese','Higher Chinese','Social Studies'];
 const TYPES={mcq:'Multiple choice (answer 1-4)',number:'Number answer',text:'Word answer',equation:'Equation (e.g. 3 + 5 = 8)',truefalse:'True / False',multiblank:'Several blanks (e.g. __ candies in __ bottles)',open:'Open / drawing / multi-part (not auto-marked)'};
 const PH={mcq:'1, 2, 3 or 4',number:'e.g. 8',text:'e.g. three',equation:'e.g. 3 + 5 = 8',truefalse:'true or false',multiblank:'one answer per blank, separated by commas, e.g. 5, 3',open:'Model answer (optional)'};
 let topics=[],pdf=null,pdfFile=null,pageNo=1,crops=[],drag=null,editId=null,base=0,acrops=[],pcrops=[],kinds={},PAPERS=[],docs={};
@@ -109,13 +111,26 @@ async function addTopic(lv,sj,name){if(!nameKey(name))throw new Error('Please us
  for(let n=1;n<=50;n++){const row={id:n>1?`${stem}-${n}`:stem,level:lv,subject:sj,topic:name},{error}=await sb.from('topics').insert(row);
   if(!error){keepTopic(row);return{topic:row,existed:false}}if(error.code!=='23505')throw error}
  throw new Error('Could not create a new ID for this topic.')}
+/* ---- levels ---- */
+async function loadLevels(){const{data,error}=await sb.from('levels').select('*').order('sort');if(error||!data.length){$('#lvlist').innerHTML='<p class="err">Could not load levels. Run 14-levels.sql, then reload.</p>';return}
+ LVROWS=data;LEVELS=data.filter(x=>x.visible).map(x=>x.name);
+ $('#lvlist').innerHTML=data.map((x,i)=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-lv="${i}" ${x.visible?'checked':''} style="width:auto;margin:0">${esc(x.name)}</label>`).join('')}
+function fillLevels(){for(const id of['level','tml']){const s=$('#'+id),cur=s.value,v=s.disabled||LEVELS.includes(cur)?cur:LEVELS[0],names=LEVELS.includes(v)?LEVELS:[...LEVELS,v];
+  s.innerHTML=names.map(l=>`<option>${esc(l)}</option>`).join('')+(id==='level'?'<option value="__other">Other…</option>':'');s.value=v}syl();fillPT();list();tmLoad()}
+$('#lvlist').onchange=async e=>{const x=LVROWS[e.target.dataset.lv];if(!x)return;const on=e.target.checked;
+ if(!on&&LEVELS.length<2){e.target.checked=true;return alert('Keep at least one level.')}
+ const{error}=await sb.from('levels').update({visible:on}).eq('name',x.name);if(error)alert(error.message);await loadLevels();fillLevels();if(!error)toast('Saved ✓')};
+$('#lvadd').onclick=async()=>{const n=$('#lvnew').value.trim();if(!n)return;
+ if(LVROWS.some(x=>x.name.toLowerCase()===n.toLowerCase()))return alert('That level is already in the list. Tick it to show it.');
+ const{error}=await sb.from('levels').insert({name:n,sort:Math.max(0,...LVROWS.map(x=>x.sort))+1});if(error)return alert(error.message);
+ $('#lvnew').value='';await loadLevels();fillLevels();toast('Added ✓')};
 /* ---- gate ---- */
 async function gate(){const{data:{session}}=await sb.auth.getSession();
  if(!session){$('#gate').innerHTML=`<b>Admin log in</b><div class="grid" style="margin-top:8px"><label>Email<input id="em" type="email"></label><label>Password<input id="pw" type="password"></label></div><p id="ge" class="err"></p><button id="lg">Log in</button>`;
   $('#lg').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?$('#ge').textContent='Email or password is not right.':gate()};return}
  const{data:p}=await sb.from('profiles').select('role').eq('id',session.user.id).single();
  if(!p||p.role!=='admin'){$('#gate').textContent='This page is for the admin only.';return}
- const{data:t}=await sb.from('topics').select('id,level,subject,topic').order('id');topics=t||[];
+ const{data:t}=await sb.from('topics').select('id,level,subject,topic').order('id');topics=t||[];await loadLevels();
  $('#gate').style.display='none';$('#main').style.display='block';$('#who').textContent=session.user.email;$('#side').style.display='flex';init();mine();showView((()=>{try{return sessionStorage.getItem('admin-view')}catch(e){return null}})()||'add')}
 function init(){$('#level').innerHTML=LEVELS.map(l=>`<option ${l==='P1'?'selected':''}>${l}</option>`).join('');$('#subject').innerHTML=SUBJ.map(s=>`<option>${s}</option>`).join('');withOther('level');withOther('subject');
  ['level','year'].forEach(i=>$('#'+i).onchange=()=>{syl();list();fillPT()});$('#subject').onchange=()=>{list();dupCheck();fillPT()};['title','school','year','term'].forEach(i=>$('#'+i).addEventListener('input',dupCheck));$('#level').addEventListener('change',dupCheck);syl();fillPT();tmInit()}
