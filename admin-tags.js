@@ -23,7 +23,7 @@ async function setCls(q,c,main){const ok=r=>{if(r.error)throw r.error},x=c.extra
 
 /* new question cards (row i matches card i) */
 const list0=list;
-list=function(){list0();document.querySelectorAll('#list .qc2').forEach((el,i)=>{const c=crops[i];c.cls=c.cls||noCls();
+list=function(){list0();document.querySelectorAll('#list .qc2').forEach((el,i)=>{const c=crops[i];c.cls=c.cls||{...noCls(),cat:(byKind('category').find(t=>t.name===c.category)||{}).id||''};
  el.lastElementChild.insertAdjacentHTML('beforebegin',clsHTML(c.cls,$('#level').value,$('#subject').value,c.topic));
  const b=el.querySelector('.cls');b.onchange=()=>c.cls=readCls(b)})};
 async function saveNewCls(rows){let bad=0;for(let i=0;i<rows.length;i++){const c=crops[i].cls;if(c)try{await setCls(rows[i].id,c,rows[i].topic_id)}catch(e){bad++}}
@@ -93,3 +93,26 @@ $('#v-qs').onclick=e=>{const d=e.target.dataset;
 Object.assign(VT,{qs:'Questions',tags:'Solving methods'});
 const showView0=showView;
 showView=function(v){showView0(v);if(v==='qs'){SHOW=false;loadQs()}if(v==='tags')tagScreen()};
+
+/* Problem Sums prompt with a Think and Ask guide (the general AI prompt is unchanged) */
+const PSUM=`You are writing ORIGINAL Problem Sums for Singapore school children ([LEVEL] [SUBJECT]). If I have not said which topic or how many questions, ask me first.
+
+I may attach pages from a book as samples. Use them only to understand the skill, level and teaching style. Do not copy or lightly reword any sample: use a different story, different numbers and your own explanation wording.
+
+Return ONLY valid JSON, with nothing before or after it, in exactly this format:
+{"questions":[{"number":"1","category":"Problem Sums","type":"text","topic":"copy a name from the list","difficulty":"medium","text":"The full question","answer":"1/4","explanation":"Think and Ask: ...\\n\\nStep 1: ...\\nworking\\n\\nStep 2: ...\\nworking\\n\\nAnswer: ...","marks":2}]}
+
+Rules:
+- type "number": answer is a plain number without units. type "text": use for fractions and ratios, such as 3/4 or 2:5. In the question, say which unit and form to answer in (for fractions, simplest form).
+- difficulty is easy, medium or hard.
+- explanation is the child's guide. Think and Ask: two to four simple sentences on what is known, what is asked and which approach fits. Then numbered steps, each with one idea and its working on separate lines. End with the answer and unit. Use \\n for new lines and write fractions as 3/4.
+- Use simple English and primary school methods only, no algebra unless the topic needs it.
+- Solve each question again to check the answer and every step before replying.
+
+Topic names you may use:
+[TOPICS]
+`;
+const pb=document.createElement('button');pb.className='alt';pb.textContent='Copy prompt: Problem Sums with Guide';$('#impprompt').after(' ',pb);
+pb.onclick=async()=>{const lv=$('#level').value,sj=$('#subject').value,names=topics.filter(t=>t.level===lv&&t.subject===sj).map(t=>`${t.level}: ${t.topic}`);
+ const d=PROMPT.indexOf('DIAGRAMS'),txt=PSUM.replace('[LEVEL]',lv).replace('[SUBJECT]',sj).replace('[TOPICS]',()=>names.join('\n')||'(no topics yet)')+(d<0?'':'\n'+PROMPT.slice(d));
+ try{await navigator.clipboard.writeText(txt);toast('Problem Sums prompt copied ✓')}catch(e){prompt('Copy this prompt:',txt)}};

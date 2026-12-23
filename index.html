@@ -230,7 +230,7 @@ const nl=s=>esc(s).replace(/\n/g,'<br>');
 const svgImg=s=>s?`<img class="qimg" alt="diagram" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:'';
 function akHTML(x){if(x.src!=='paper')return`<div class="ak"><p><b>Answer:</b> ${esc(show(x))}</p></div>`;
  const q=x.q,at=(q.answer_text||'').trim(),ans=at?nl(at):esc(show(x)),ex=(q.explanation_text||'').trim(),ei=q.explanation_image_path;
- return`<div class="ak">${ans?`<p><b>Answer:</b> ${ans}</p>`:''}${img(q.answer_image_path)}${svgImg(q.answer_svg)}</div>`+(ex||ei||q.explanation_svg?`<details class="expl"><summary>💡 Show explanation</summary>${ex?`<p class="qtxt">${esc(ex)}</p>`:''}${img(ei)}${svgImg(q.explanation_svg)}</details>`:'')}
+ return`<div class="ak">${ans?`<p><b>Answer:</b> ${ans}</p>`:''}${img(q.answer_image_path)}${svgImg(q.answer_svg)}</div>`+(ex||ei||q.explanation_svg?`<details class="expl"><summary>💡 Show guide</summary>${ex?`<p class="qtxt">${esc(ex)}</p>`:''}${img(ei)}${svgImg(q.explanation_svg)}</details>`:'')}
 function go(){const r=S.run,x=r.qs[r.i],t=TY(x),fb=$('#fb'),ak=$('#ak'),b=$('#go');
  if(t==='open'&&!r.shown){r.shown=true;fb.className='';fb.innerHTML='';ak.innerHTML=akHTML(x);b.style.display='none';
   ak.insertAdjacentHTML('afterend','<p>Did you get it right?</p><div id="sm"><button class="primary" onclick="selfMark(1)">✅ I got it right</button><button class="mini" style="margin-top:10px" onclick="selfMark(0)">Not yet</button></div>');return}
