@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .layout>.wrap{flex:1;min-width:0;margin:0 auto;max-width:1000px}.view{display:none}
 @media(max-width:760px){.layout{display:block}#side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:3px solid var(--ink);padding:10px}#side .sp{display:none}#side .brand{width:100%}}
 @media(max-width:560px){.qc{grid-template-columns:1fr}}
-</style></head><body><div class="layout"><nav id="side"><div class="brand">✏️ Test Time admin <small>v3.2</small></div>
+</style></head><body><div class="layout"><nav id="side"><div class="brand">✏️ Test Time admin <small>v3.3</small></div>
 <button class="nav on" data-v="add">➕ Add paper or questions</button><button class="nav" data-v="papers">📄 Papers</button><button class="nav" data-v="topics">🏷️ Topics</button><button class="nav" data-v="qs">🔎 Questions</button><button class="nav" data-v="tags">🔖 Solving methods</button><button class="nav" data-v="tidy">🧹 Storage</button><button class="nav" data-v="account">🔑 Account</button>
 <div class="sp"></div><span class="hint" id="who"></span><button class="ghost" id="newp">New paper</button><label class="sw"><input type="checkbox" id="dark"> Dark mode</label><button class="ghost" id="logout">Log out</button></nav>
 <div class="wrap">
@@ -506,4 +506,6 @@ function okSvg(s){s=String(s||'').trim();if(!s)return'';if(!/^<svg[\s>]/i.test(s
  if(/<script|<foreignObject|\bon[a-z]+\s*=|javascript:|<iframe|<image|@import|<!ENTITY|<style|href\s*=\s*["']?\s*https?:/i.test(s))throw'the diagram contains something that is not allowed';if(s.length>20000)throw'the diagram is too large';return s}
 </script>
 <script src="admin-tags.js?v=5"></script>
+<script src="guided.js?v=1"></script>
+<script src="admin-guides.js?v=1"></script>
 <script>gate()</script></body></html>
