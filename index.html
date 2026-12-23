@@ -245,6 +245,7 @@ ${bad?'<p class="err" style="text-align:center">Some answers could not be saved.
 ${r.again?'<button class="primary" id="again">Practise again</button>':''}<button class="mini" onclick="home()" style="margin-top:14px">Back to home</button>`;
  if(r.again)$('#again').onclick=r.again}
 async function out(){await sb.auth.signOut();localStorage.removeItem('kid');login()}
-boot();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script src="practice.js?v=1"></script>
+<script>boot()</script></body></html>
