@@ -124,18 +124,18 @@ function newPassword(){app.innerHTML=`<header class="hero"><h1>New password</h1>
 async function loadKids(){const l=await sb.from('levels').select('name').eq('visible',true).order('sort');if(l.data&&l.data.length)LV=l.data.map(x=>x.name);
  const[k,t]=await Promise.all([sb.from('children').select('*').order('created_at'),sb.from('topics').select('id,level,subject,topic').order('id')]);
  if(k.error){app.innerHTML=`<p class="err" style="margin-top:20vh;text-align:center">Could not load profiles.<br>${esc(k.error.message)}</p><button class="primary" onclick="out()">Log out</button>`;return}
- TOP=t.data||[];S.kids=k.data||[];const id=localStorage.getItem('kid');S.kid=S.kids.find(c=>c.id===id)||null;track('open');S.kid?home():kidsScreen()}
+ TOP=t.data||[];S.kids=k.data||[];const id=localStorage.getItem('kid');S.kid=S.kids.find(c=>c.id===id)||null;track('open');S.kid=null;kidsScreen()}
 function kidsScreen(){app.innerHTML=`<header class="hero"><h1>Who is practising?</h1></header>
 ${S.kids.map(k=>`<button class="card" data-k="${k.id}"><b>${k.avatar||'🙂'} ${esc(k.name)}</b><span>${esc(k.level||'P1')}</span></button>`).join('')}
 <div class="form"><h3>Add a child</h3><input id="nm" placeholder="Name" maxlength="20" aria-label="Child name"><p style="margin:8px 0 0"><select id="lv" aria-label="Level">${LV.map(l=>`<option ${l==='P1'?'selected':''}>${l}</option>`).join('')}</select></p><div class="tiles" id="av" style="margin-top:8px">${['🦊','🐼','🐯','🐸','🦄','🐙'].map((a,i)=>`<button class="opt${i?'':' on'}" data-a="${a}">${a}</button>`).join('')}</div><p class="err" id="er"></p><button class="primary" id="add">Add child</button></div>
 <button class="mini" onclick="out()">Log out</button>`;
  let av='🦊';
- document.querySelectorAll('.card[data-k]').forEach(b=>b.onclick=()=>{S.kid=S.kids.find(k=>k.id===b.dataset.k);localStorage.setItem('kid',S.kid.id);home()});
+ document.querySelectorAll('.card[data-k]').forEach(b=>b.onclick=()=>{S.kid=S.kids.find(k=>k.id===b.dataset.k);localStorage.setItem('kid',S.kid.id);subjectScreen()});
  document.querySelectorAll('#av .opt').forEach(b=>b.onclick=()=>{av=b.dataset.a;document.querySelectorAll('#av .opt').forEach(x=>x.classList.toggle('on',x===b))});
  $('#add').onclick=async()=>{const name=$('#nm').value.trim();if(!name){$('#er').textContent='Please type a name.';return}
   const{data,error}=await sb.from('children').insert({name,avatar:av,level:$('#lv').value}).select().single();
   if(error){$('#er').textContent='Could not save: '+error.message;return}
-  S.kids.push(data);S.kid=data;localStorage.setItem('kid',data.id);track('child_created',{level:data.level});home()}}
+  S.kids.push(data);S.kid=data;localStorage.setItem('kid',data.id);track('child_created',{level:data.level});subjectScreen()}}
 async function stats(){const{data}=await sb.rpc('child_topic_stats',{cid:S.kid.id});const m={};(data||[]).forEach(r=>m[r.topic_id]={n:+r.n,c:+r.c});return m}
 async function home(){app.innerHTML=LOAD;const k=S.kid,lv=k.level||'P1';
  const subs=[...new Set(TOP.filter(t=>t.level===lv).map(t=>t.subject))];if(!subs.length)subs.push('Maths');if(!subs.includes(S.sub))S.sub=subs.includes('Maths')?'Maths':subs[0];
@@ -252,5 +252,5 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="guided.js?v=1"></script>
 <script src="guided-student.js?v=2"></script>
 <script src="report.js?v=1"></script>
-<script src="sidenav.js?v=1"></script>
+<script src="sidenav.js?v=2"></script>
 <script>boot()</script></body></html>

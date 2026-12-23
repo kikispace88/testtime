@@ -1,5 +1,5 @@
 /* Test Time: left menu for the student screens (top bar on phones) */
-const NAV=[['home','🏠 Home',()=>home()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
+const NAV=[['home','🏠 Home',()=>home()],['sub','📘 Change subject',()=>subjectScreen()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
 document.head.insertAdjacentHTML('beforeend',`<style>#side{display:none;box-sizing:border-box;border-color:var(--ink)}body.hasnav #side{display:flex;gap:6px}
 #side button{font:inherit;cursor:pointer;background:transparent;color:var(--ink);text-align:left;border:2px solid transparent;border-radius:10px;padding:10px 12px}
 #side button.on{background:var(--sun);color:#1d2b53;border-color:#1d2b53}
@@ -9,8 +9,15 @@ body.hasnav #pp,body.hasnav #pr,body.hasnav #gsb,body.hasnav #pg,body.hasnav but
 @media print{body.hasnav #side{display:none}body.hasnav{padding-left:0}}</style>`);
 app.insertAdjacentHTML('beforebegin',`<nav id="side" aria-label="Menu">${NAV.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</nav>`);
 let navAt='home';
-function navSync(){const h=app.textContent,quiz=app.querySelector('[aria-label="Quit"]'),show=!!S.kid&&!quiz&&!app.querySelector('#em')&&!h.includes('Who is practising?');
+function navSync(){const h=app.textContent,quiz=app.querySelector('[aria-label="Quit"]'),show=!!S.kid&&!quiz&&!app.querySelector('#em')&&!h.includes('Who is practising?')&&!app.querySelector('#subs');
  document.body.classList.toggle('hasnav',show);if(app.querySelector('#hs'))navAt='home';
  document.querySelectorAll('#side button').forEach(b=>{b.classList.toggle('on',b.dataset.k===navAt);if(b.dataset.k==='gs')b.style.display=S.sub==='Maths'?'':'none'})}
 document.querySelectorAll('#side button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;navAt=k;NAV.find(n=>n[0]===k)[2]();navSync()});
 new MutationObserver(navSync).observe(app,{childList:true,subtree:true});
+
+/* child, then subject, then practice selection */
+function subjectScreen(){const k=S.kid,lv=k.level||'P1',subs=[...new Set(TOP.filter(t=>t.level===lv).map(t=>t.subject))];if(!subs.length)subs.push('Maths');
+ app.innerHTML=`<header class="hero" id="subs"><div class="big">${esc(k.avatar||'🙂')}</div><h1>Hi ${esc(k.name)}!</h1><p>${esc(lv)} · What would you like to practise?</p></header>
+ ${subs.sort().map(s=>`<button class="card" data-sub="${esc(s)}"><b>${esc(s)}</b></button>`).join('')}
+ <button class="mini" onclick="kidsScreen()">Switch child</button><button class="mini" onclick="out()">Log out</button>`;
+ app.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{S.sub=b.dataset.sub;navAt='pr';practiceScreen()})}
