@@ -1,5 +1,5 @@
 /* Test Time: left menu for the student screens (top bar on phones) */
-const NAV=[['home','🏠 Home',()=>home()],['sub','📘 Change subject',()=>subjectScreen()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
+const NAV=[['home','🏠 Home',()=>home()],['sub','📘 Change subject',()=>subjectScreen()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['tp','📝 Test papers',()=>testScreen()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
 document.head.insertAdjacentHTML('beforeend',`<style>#side{display:none;box-sizing:border-box;border-color:var(--ink)}body.hasnav #side{display:flex;gap:6px}
 #side button{font:inherit;cursor:pointer;background:transparent;color:var(--ink);text-align:left;border:2px solid transparent;border-radius:10px;padding:10px 12px}
 #side button.on{background:var(--sun);color:#1d2b53;border-color:#1d2b53}
@@ -11,7 +11,7 @@ app.insertAdjacentHTML('beforebegin',`<nav id="side" aria-label="Menu">${NAV.map
 let navAt='home';
 function navSync(){const h=app.textContent,quiz=app.querySelector('[aria-label="Quit"]'),show=!!S.kid&&!quiz&&!app.querySelector('#em')&&!h.includes('Who is practising?')&&!app.querySelector('#subs');
  document.body.classList.toggle('hasnav',show);if(app.querySelector('#hs'))navAt='home';
- document.querySelectorAll('#side button').forEach(b=>{b.classList.toggle('on',b.dataset.k===navAt);if(b.dataset.k==='gs')b.style.display=S.sub==='Maths'?'':'none'})}
+ document.querySelectorAll('#side button').forEach(b=>{b.classList.toggle('on',b.dataset.k===navAt);if(b.dataset.k==='gs')b.style.display=S.sub==='Maths'?'':'none';if(b.dataset.k==='tp')b.style.display=S.sub==='Maths'?'':'none'})}
 document.querySelectorAll('#side button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;navAt=k;NAV.find(n=>n[0]===k)[2]();navSync()});
 new MutationObserver(navSync).observe(app,{childList:true,subtree:true});
 

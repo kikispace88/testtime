@@ -1,0 +1,30 @@
+/* Test Time: printable practice papers in the PSLE Maths format. Uses only questions saved without a school paper. */
+const tpMix=(list,n)=>{const by={};sh(list.slice()).forEach(q=>(by[q.topic_id]=by[q.topic_id]||[]).push(q));const out=[],g=sh(Object.values(by));while(out.length<n&&g.some(a=>a.length))g.forEach(a=>{if(a.length&&out.length<n)out.push(a.pop())});return out};
+function tpBuild(qs,psId){const isLong=q=>q.marks>=3&&q.question_tags.some(t=>t.tag_id===psId),used=new Set(),take=(f,n)=>{const r=tpMix(qs.filter(q=>!used.has(q.id)&&f(q)),n);r.forEach(q=>used.add(q.id));return r};
+ const long=take(isLong,10).map(q=>({...q,m:Math.min(q.marks,5)})),short=q=>['number','text'].includes(q.qtype)&&!isLong(q),a=take(q=>q.qtype==='mcq'&&!isLong(q),18),b=take(short,12),c=take(short,5);
+ return[{title:'Paper 1 · Booklet A',note:'1 h 10 min for Booklets A and B. No calculator. Write the number of your answer in the brackets.',need:18,qs:a.map((q,i)=>({...q,m:i<10?1:2}))},
+  {title:'Paper 1 · Booklet B',note:'No calculator. Show your working.',need:12,qs:b.map(q=>({...q,m:2}))},
+  {title:'Paper 2 · Short answer',note:'1 h 20 min for Paper 2. Calculator allowed. Show your working.',need:5,qs:c.map(q=>({...q,m:2}))},
+  {title:'Paper 2 · Structured and long answer',note:'Calculator allowed. Show all working.',need:10,qs:long.sort((x,y)=>x.m-y.m)}]}
+
+function testScreen(){app.innerHTML=`<div class="top"><button class="x" onclick="home()" aria-label="Back">←</button><span>Test papers</span><span></span></div><h2>Print a practice paper</h2><p>PSLE Maths format, for working on paper.</p>${['P5','P6'].map(l=>`<button class="card" data-tp="${l}"><b>Generate a ${l} paper</b></button>`).join('')}`;
+ app.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>tpMake(b.dataset.tp))}
+async function tpMake(lv){app.innerHTML=LOAD;try{const ids=new Set(TOP.filter(t=>t.level===lv&&t.subject==='Maths').map(t=>t.id)),all=[];
+  for(let f=0;;f+=1000){const{data,error}=await sb.from('questions').select('id,topic_id,qtype,marks,question_tags(tag_id)').is('paper_id',null).order('id').range(f,f+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
+  const tg=await sb.from('tags').select('id').eq('name','Problem Sums');if(tg.error)throw tg.error;
+  const parts=tpBuild(all.filter(q=>ids.has(q.topic_id)),(tg.data[0]||{}).id),pick=parts.flatMap(p=>p.qs);if(!pick.length){app.innerHTML=`<p style="margin-top:20vh;text-align:center">No ${lv} questions yet.</p><button class="primary" onclick="testScreen()">Back</button>`;return}
+  const{data,error}=await sb.from('questions').select('*').in('id',pick.map(q=>q.id));if(error)throw error;const full=new Map(data.map(q=>[q.id,q]));
+  const paths=data.flatMap(q=>[q.image_path,q.passage_image_path,q.answer_image_path]).filter(Boolean),urls={};
+  if(paths.length){const r=await sb.storage.from('question-images').createSignedUrls(paths,3600);if(r.error)throw r.error;r.data.forEach(d=>{if(d.signedUrl)urls[d.path]=d.signedUrl})}
+  parts.forEach(p=>p.qs=p.qs.filter(q=>full.has(q.id)).map(q=>({...full.get(q.id),m:q.m})));track('test_paper',{level:lv});tpShow(lv,parts,urls)}
+ catch(e){app.innerHTML='<p class="err" style="margin-top:20vh;text-align:center">Could not make the paper. Check your internet.</p><button class="primary" onclick="testScreen()">Back</button>'}}
+function tpShow(lv,parts,urls){let n=0,k=0;const total=parts.reduce((s,p)=>s+p.qs.reduce((t,q)=>t+q.m,0),0),short=parts.filter(p=>p.qs.length<p.need).map(p=>`${p.title}: ${p.qs.length} of ${p.need}`);
+ const one=q=>`<div class="tpq"><p><b>${++n}.</b> ${/^Question \S+$/.test(q.prompt||'')?'':gdText(q.prompt)} <span class="tpm">[${q.m}]</span></p>${gdPic(urls[q.passage_image_path])}${gdSvg(q.diagram_svg)}${gdPic(urls[q.image_path])}${q.qtype==='mcq'?(q.options||[]).map((o,i)=>`<div>(${i+1}) ${gdText(o)}</div>`).join('')+'<p class="tpa">( &nbsp; &nbsp; )</p>':`<div style="height:${q.m>2?q.m*55:90}px"></div><p class="tpa">Ans: ______________</p>`}</div>`;
+ const paper=parts.filter(p=>p.qs.length).map(p=>`<section class="tps"><h3>${p.title} (${p.qs.reduce((t,q)=>t+q.m,0)} marks)</h3><p>${p.note}</p>${p.qs.map(one).join('')}</section>`).join('');
+ const key=parts.flatMap(p=>p.qs).map(q=>`<div class="tpq"><b>${++k}.</b> ${q.qtype==='mcq'?`(${esc(String(q.answer))}) `:''}${q.answer_text?gdText(q.answer_text):esc(String(show({src:'paper',q})))} <span class="tpm">[${q.m}]</span>${gdPic(urls[q.answer_image_path])}${gdSvg(q.answer_svg)}${q.m>=3&&q.explanation_text?`<p class="qtxt">${gdText(q.explanation_text)}</p>`:''}</div>`).join('');
+ app.innerHTML=`<div class="tpbar"><div class="top"><button class="x" onclick="testScreen()" aria-label="Back">←</button><span>${lv} practice paper</span><span></span></div>${short.length?`<p class="err">This paper is shorter than a full one because more questions are needed. ${short.join('; ')}.</p>`:''}
+ <button class="primary" data-pr="paper">Print or save the paper</button><button class="mini" data-pr="key">Print answer key</button><p>These buttons print this same set. Leaving this page discards it.</p></div>
+ <div id="tppaper"><h2>${lv} Mathematics Practice Paper</h2><p>Name: ______________ &nbsp; Date: ________ &nbsp; Score: ____ / ${total}</p>${paper}</div><div id="tpkey"><h2>${lv} Answer key</h2>${key}</div>`;
+ app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{await Promise.all([...app.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));document.body.dataset.print=b.dataset.pr;window.print()})}
+document.head.insertAdjacentHTML('beforeend',`<style>#tpkey{border-top:3px dashed var(--line);margin-top:30px}.tpq{break-inside:avoid;margin:14px 0}.tpq img{max-width:100%}.tpm,.tpa{float:right}.tpa{float:none;text-align:right}
+@media print{body[data-print]{background:#fff!important;color:#000!important;font-size:12pt}body[data-print] #app{max-width:none}body[data-print] .tpbar{display:none}body[data-print=paper] #tpkey,body[data-print=key] #tppaper{display:none}body[data-print] #tpkey{border:0;margin:0}body[data-print] .tps+.tps{break-before:page}}</style>`);
