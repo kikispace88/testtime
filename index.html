@@ -193,7 +193,8 @@ ${p.answer_pdf_path&&u[p.answer_pdf_path]?`<a class="card" href="${u[p.answer_pd
 async function sign(qs){const ps=[...new Set(qs.flatMap(x=>x.src==='paper'?[x.q.image_path,x.q.passage_image_path,x.q.answer_image_path,x.q.explanation_image_path]:[]).filter(Boolean))];
  for(let i=0;i<ps.length;i+=100){const{data}=await sb.storage.from('question-images').createSignedUrls(ps.slice(i,i+100),3600);(data||[]).forEach(d=>{if(d.signedUrl)URLS[d.path]=d.signedUrl})}}
 const noQ=()=>{app.innerHTML='<p style="text-align:center;margin-top:25vh">No questions here yet.</p><button class="primary" onclick="home()">Back</button>'};
-async function start(tids,label){app.innerHTML=LOAD;track('start_practice',{topics:tids});const{data}=await sb.from('questions').select('*').in('source',['paper','custom','generated']).in('topic_id',tids).limit(300);
+async function start(tids,label){app.innerHTML=LOAD;track('start_practice',{topics:tids}); const ids=new Set();for(const[tb,col]of[['questions','id'],['question_extra_topics','question_id']])for(let f=0;;f+=1000){const r=await sb.from(tb).select(col).in('topic_id',tids).order(col).range(f,f+999);(r.data||[]).forEach(x=>ids.add(x[col]));if(!r.data||r.data.length<1000)break}
+ const{data}=ids.size?await sb.from('questions').select('*').in('id',sh([...ids]).slice(0,10)):{};
  const pq=sh(data||[]).map(q=>({src:'paper',q})),gens=tids.flatMap(t=>GEN[t]||[]),gq=gens.length?Array.from({length:10},(_,i)=>({src:'gen',g:mk(gens[i%gens.length])})):[];
  let qs;if(pq.length&&gq.length){const a=Math.min(pq.length,5);qs=[...pq.slice(0,a),...gq.slice(0,10-a)]}else qs=(pq.length?pq:gq).slice(0,10);
  if(!qs.length)return noQ();await sign(qs);S.run={label,qs:sh(qs),i:0,score:0,saves:[],again:()=>start(tids,label)};ask()}
