@@ -116,3 +116,9 @@ const pb=document.createElement('button');pb.className='alt';pb.textContent='Cop
 pb.onclick=async()=>{const lv=$('#level').value,sj=$('#subject').value,names=topics.filter(t=>t.level===lv&&t.subject===sj).map(t=>`${t.level}: ${t.topic}`);
  const d=PROMPT.indexOf('DIAGRAMS'),txt=PSUM.replace('[LEVEL]',lv).replace('[SUBJECT]',sj).replace('[TOPICS]',()=>names.join('\n')||'(no topics yet)')+(d<0?'':'\n'+PROMPT.slice(d));
  try{await navigator.clipboard.writeText(txt);toast('Problem Sums prompt copied ✓')}catch(e){prompt('Copy this prompt:',txt)}};
+
+/* brand name printed on test paper covers */
+$('#v-topics').insertAdjacentHTML('afterbegin','<details class="box"><summary><b>Brand name</b> <span class="hint">shown on test paper covers</span></summary><input id="brand" placeholder="Your brand name" maxlength="80"><button class="alt" id="brandsave">Save brand name</button></details>');
+const brandLoad=async()=>{const{data}=await sb.from('settings').select('value').eq('key','brand');if(data&&data[0])$('#brand').value=data[0].value};
+const tmInit0=tmInit;tmInit=function(){brandLoad();return tmInit0.apply(this,arguments)};
+$('#brandsave').onclick=async()=>{const{error}=await sb.from('settings').upsert({key:'brand',value:$('#brand').value.trim()});if(error)return alert('Could not save. Run 17-settings.sql first. '+error.message);toast('Saved ✓')};
