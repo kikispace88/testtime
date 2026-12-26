@@ -16,7 +16,7 @@ async function gsList(){app.innerHTML=LOAD;const lv=S.kid.level||'P1',mine=TOP.f
 function gsDraw(){const f=GS.f,shown=GS.list.filter(q=>(!f.tp||q.topic_id===f.tp||q.question_extra_topics.some(x=>x.topic_id===f.tp))&&(!f.me||q.question_tags.some(t=>t.tag_id===f.me))&&(!f.df||String(q.difficulty)===f.df));
  const sel=(k,any,o)=>`<p style="margin:8px 0"><select data-gf="${k}" aria-label="${any}" style="width:100%"><option value="">${any}</option>${o.map(([v,l])=>`<option value="${esc(v)}" ${f[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></p>`;
  GS.shown=shown;app.innerHTML=`<div class="top"><button class="x" onclick="home()" aria-label="Back">←</button><span>${esc(S.kid.level||'P1')} Maths</span><span></span></div><h2>Guided Problem Solving</h2>
- ${sel('tp','All topics',GS.mine.map(t=>[t,tname(t)]))}${sel('me','Any method',GS.tags.filter(t=>t.kind==='method').map(t=>[t.id,t.name]))}${sel('df','Any difficulty',[['1','Easy'],['2','Needs More Thinking'],['3','Challenging']])}
+ ${sel('tp','All topics',GS.mine.map(t=>[t,tname(t)]))}${sel('df','Any difficulty',[['1','Easy'],['2','Needs More Thinking'],['3','Challenging']])}
  ${shown.length?shown.slice(0,50).map((q,i)=>`<button class="card" data-go="${i}"><b>${esc((q.prompt||'').slice(0,90))}</b><span>${q.guide?'Step by step available':'Worked solution'}</span></button>`).join(''):'<p>No guided questions here yet.</p>'}`;
  document.querySelectorAll('[data-gf]').forEach(s=>s.onchange=()=>{GS.f[s.dataset.gf]=s.value;gsDraw()});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>gsOpen(+b.dataset.go))}
 
