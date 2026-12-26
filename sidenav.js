@@ -1,5 +1,5 @@
 /* Test Time: left menu for the student screens (top bar on phones) */
-const NAV=[['home','🏠 Home',()=>home()],['sub','📘 Change subject',()=>subjectScreen()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['tp','📝 Test papers',()=>testScreen()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
+const NAV=[['home','🏠 Home',()=>home()],['sub','📘 Change subject',()=>subjectScreen()],['pr','🎯 Practise',()=>practiceScreen()],['gs','🧩 Guided Problem Solving',()=>gsList()],['tp','📝 Practice paper',()=>testScreen()],['pp','📚 Past papers',()=>{S.pq='';papersScreen()}],['pg','📈 My progress',()=>progress()],['kid','👧 Switch child',()=>kidsScreen()],['out','🚪 Log out',()=>out()]];
 document.head.insertAdjacentHTML('beforeend',`<style>#side{display:none;box-sizing:border-box;border-color:var(--ink)}body.hasnav #side{display:flex;gap:6px}
 #side button{font:inherit;cursor:pointer;background:transparent;color:var(--ink);text-align:left;border:2px solid transparent;border-radius:10px;padding:10px 12px}
 #side button.on{background:var(--sun);color:#1d2b53;border-color:#1d2b53}
